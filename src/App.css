@@ -10,4 +10,14 @@
 @media(max-width:650px){.music-player{align-items:flex-start;flex-direction:column;gap:12px;padding:12px}.music-actions{width:100%;flex-wrap:wrap}.volume-control{margin-left:auto}.volume-control input{width:86px}}
 @media(max-width:400px){.music-actions{gap:6px}.music-button{padding:7px 8px;font-size:9px}.volume-control{gap:5px}.volume-control input{width:65px}}
 .gesture-assembly{border-color:#91d49e8a;background:linear-gradient(130deg,#31704a55,#101a16d9);box-shadow:0 0 18px #64c67c3d}.gesture-assembly strong{color:#c4f2cc!important}.tree-hint{line-height:1.8}
-@media screen and (max-width:520px) and (orientation:portrait){.studio.studio-pip{position:fixed;top:12px;right:12px;bottom:auto;left:auto;width:75px;height:100px;z-index:1000;overflow:hidden;border-radius:12px;filter:drop-shadow(0 5px 12px #0009)}.studio.studio-pip .preview-panel{width:75px;height:100px;padding:0;border:1px solid rgba(210,194,120,.5);border-radius:12px;overflow:hidden}.studio-pip .panel-top,.studio-pip .camera-controls,.studio-pip .error-banner{display:none}.studio.studio-pip .video-stage{width:100%;height:100%;margin:0;aspect-ratio:auto;border-radius:11px}.studio-pip .corner{display:none}.studio-pip .placeholder>strong,.studio-pip .placeholder>span{display:none}.studio-pip .camera-icon{width:34px;height:34px;font-size:16px}.studio-pip .hand-count{bottom:4px;left:4px;padding:3px 4px;font-size:6px;letter-spacing:.5px}}
+@media screen and (max-width:520px) and (orientation:portrait){
+  .studio.studio-pip,.studio.studio-camera-active{position:fixed;top:12px;right:12px;bottom:auto;left:auto;width:75px;height:100px;z-index:1000;overflow:hidden;border-radius:12px;filter:drop-shadow(0 5px 12px #0009)}
+  .studio.studio-pip .preview-panel,.studio.studio-camera-active .preview-panel{width:75px;height:100px;padding:0;border:1px solid rgba(210,194,120,.5);border-radius:12px;overflow:hidden}
+  .studio-pip .panel-top,.studio-camera-active .panel-top,.studio-pip .camera-controls,.studio-camera-active .camera-controls,.studio-pip .error-banner,.studio-camera-active .error-banner{display:none}
+  .studio.studio-pip .readout-panel,.studio.studio-camera-active .readout-panel{display:none}
+  .studio.studio-pip .video-stage,.studio.studio-camera-active .video-stage{width:100%;height:100%;margin:0;aspect-ratio:auto;border-radius:11px}
+  .studio-pip .corner,.studio-camera-active .corner{display:none}
+  .studio-pip .placeholder>strong,.studio-pip .placeholder>span,.studio-camera-active .placeholder>strong,.studio-camera-active .placeholder>span{display:none}
+  .studio-pip .camera-icon,.studio-camera-active .camera-icon{width:34px;height:34px;font-size:16px}
+  .studio-pip .hand-count,.studio-camera-active .hand-count{bottom:4px;left:4px;padding:3px 4px;font-size:6px;letter-spacing:.5px}
+}

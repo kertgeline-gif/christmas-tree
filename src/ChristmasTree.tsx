@@ -86,16 +86,17 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
       twinklePhase[i] = random() * Math.PI * 2
     }
     const greetingCanvas = document.createElement('canvas')
-    greetingCanvas.width = 1280; greetingCanvas.height = 500
+    greetingCanvas.width = 1280; greetingCanvas.height = 600
     const greetingContext = greetingCanvas.getContext('2d')
     const greetingSamples: Array<[number, number]> = []
     if (greetingContext) {
       greetingContext.fillStyle = '#fff'
       greetingContext.textAlign = 'center'
       greetingContext.textBaseline = 'middle'
-      greetingContext.font = 'bold 158px Georgia, "Times New Roman", serif'
-      greetingContext.fillText('Merry', greetingCanvas.width / 2, 163)
-      greetingContext.fillText('Christmas', greetingCanvas.width / 2, 351)
+      greetingContext.font = 'bold 116px Georgia, "Times New Roman", serif'
+      greetingContext.fillText('Merry Christmas', greetingCanvas.width / 2, 190)
+      greetingContext.font = 'italic 132px Georgia, "Times New Roman", serif'
+      greetingContext.fillText('Grace ❤️', greetingCanvas.width / 2, 430)
       const pixels = greetingContext.getImageData(0, 0, greetingCanvas.width, greetingCanvas.height).data
       for (let y = 0; y < greetingCanvas.height; y += 4) {
         for (let x = 0; x < greetingCanvas.width; x += 4) {
@@ -105,9 +106,10 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
       if (greetingSamples.length === 0) {
         console.warn('[Greeting] Georgia text produced no canvas samples; retrying with the browser serif fallback.')
         greetingContext.clearRect(0, 0, greetingCanvas.width, greetingCanvas.height)
-        greetingContext.font = 'bold 142px serif'
-        greetingContext.fillText('Merry', greetingCanvas.width / 2, 163)
-        greetingContext.fillText('Christmas', greetingCanvas.width / 2, 351)
+        greetingContext.font = 'bold 110px serif'
+        greetingContext.fillText('Merry Christmas', greetingCanvas.width / 2, 190)
+        greetingContext.font = 'italic 126px serif'
+        greetingContext.fillText('Grace ❤️', greetingCanvas.width / 2, 430)
         const fallbackPixels = greetingContext.getImageData(0, 0, greetingCanvas.width, greetingCanvas.height).data
         for (let y = 0; y < greetingCanvas.height; y += 4) {
           for (let x = 0; x < greetingCanvas.width; x += 4) {
@@ -124,8 +126,8 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
       greetingTargets[k + 1] = 2.5 + (0.5 - sample[1] / greetingCanvas.height) * 5.1
       greetingTargets[k + 2] = Math.sin(twinklePhase[i]) * 0.055
     }
-    if (greetingSamples.length === 0) console.error('[Greeting] No text pixels were sampled; Merry Christmas particles cannot be formed.')
-    else console.info(`[Greeting] Generated ${greetingSamples.length} canvas text samples for ${particleCount} Three.js particles.`)
+    if (greetingSamples.length === 0) console.error('[Greeting] No text pixels were sampled; Merry Christmas / Grace greeting particles cannot be formed.')
+    else console.info(`[Greeting] Generated ${greetingSamples.length} canvas text samples for the Merry Christmas / Grace greeting and ${particleCount} Three.js particles.`)
     const treeGeometry = new THREE.BufferGeometry()
     treeGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
     treeGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))

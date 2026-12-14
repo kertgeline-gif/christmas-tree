@@ -313,7 +313,7 @@ function App() {
     <div className="ambient ambient-one" /><div className="ambient ambient-two" />
     <header className="topbar"><a className="brand" href="#top"><span className="brand-mark">✳</span><span>EVERGREEN <small>GESTURE STUDIO</small></span></a><div className="season-tag"><span /> A little holiday magic</div></header>
     <section className="intro" id="top"><div className="eyebrow"><span>✦</span> HAND TRACKING, REIMAGINED <span>✦</span></div><h1>Move with a little<br /><em>Christmas magic.</em></h1><p>Meet your hands’ new holiday trick. Start your camera and try a few simple gestures.</p></section>
-    <section className={`studio${experienceStarted ? ' studio-pip' : ''}`} aria-label="Webcam gesture studio">
+    <section className={`studio${experienceStarted ? ' studio-pip' : ''}${running || loading ? ' studio-camera-active' : ''}`} aria-label="Webcam gesture studio">
       <div className="preview-panel">
         <div className="panel-top"><div className="live-label"><span className={running ? 'status-dot live' : 'status-dot'} />{running ? 'CAMERA LIVE' : 'CAMERA PREVIEW'}</div><span className="privacy-note">⌑ &nbsp;Processed on this device</span></div>
         <div className="video-stage"><video ref={videoRef} autoPlay playsInline muted aria-label="Live webcam preview" /><canvas ref={canvasRef} className="landmark-canvas" aria-hidden="true" />

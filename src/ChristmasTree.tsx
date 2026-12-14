@@ -241,6 +241,9 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
     let lastLiveLogAt = 0
     let targetRotation = treeFormation.rotation.y
     let previousPinchX = controlRef.current.pinchX
+    let previousGesture = controlRef.current.gesture
+    let pinchAngularVelocity = 0
+    let pinchIdleTime = 0
     const greetingPivot = new THREE.Vector3(0, 2.5, 0)
     const greetingEuler = new THREE.Euler(0, 0, 0, 'XYZ')
     const rotatedGreetingPivot = new THREE.Vector3()
@@ -318,14 +321,44 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
       for (let i = 0; i < particleCount * 3; i++) trailPositions[i] += (positions[i] - trailPositions[i]) * (1 - Math.exp(-delta * 3.2))
       trailGeometry.attributes.position.needsUpdate = true
       trailMaterial.opacity = greetingVisibility * (0.12 + 0.18 * greetingFormation)
-      if (currentGesture === 'Pinch') {
-        const pinchDelta = controlRef.current.pinchX - previousPinchX
-        targetRotation += -pinchDelta * 5.5
-      } else if (!greetingActive) {
-        targetRotation += delta * 0.04
+      const pinchX = controlRef.current.pinchX
+      const pinchStarted = currentGesture === 'Pinch' && previousGesture !== 'Pinch'
+      if (pinchStarted) {
+        previousPinchX = pinchX
+        pinchAngularVelocity = 0
+        pinchIdleTime = 0
       }
-      previousPinchX = controlRef.current.pinchX
-      treeFormation.rotation.y += (targetRotation - treeFormation.rotation.y) * (1 - Math.exp(-delta * 7))
+      if (currentGesture === 'Pinch') {
+        if (pinchIdleTime >= 0.12) {
+          previousPinchX = pinchX
+          pinchAngularVelocity = 0
+          pinchIdleTime = 0
+        }
+        const rawPinchDelta = pinchX - previousPinchX
+        const deadZone = 0.0014
+        if (Math.abs(rawPinchDelta) > deadZone) {
+          const pinchDelta = Math.sign(rawPinchDelta) * (Math.abs(rawPinchDelta) - deadZone)
+          const inputAngularVelocity = THREE.MathUtils.clamp(-pinchDelta * 5.5 / Math.max(delta, 0.001), -5.5, 5.5)
+          pinchAngularVelocity += (inputAngularVelocity - pinchAngularVelocity) * (1 - Math.exp(-delta * 20))
+          pinchIdleTime = 0
+        } else {
+          pinchAngularVelocity *= Math.exp(-delta * 4)
+          pinchIdleTime += delta
+          if (pinchAngularVelocity < 0.008 && pinchAngularVelocity > -0.008) pinchAngularVelocity = 0
+        }
+        targetRotation += pinchAngularVelocity * delta
+      } else {
+        if (previousGesture === 'Pinch') {
+          previousPinchX = pinchX
+          pinchAngularVelocity = 0
+          pinchIdleTime = 0
+        }
+        if (!greetingActive) targetRotation += delta * 0.04
+      }
+      previousPinchX = pinchX
+      previousGesture = currentGesture
+      const rotationResponse = currentGesture === 'Pinch' ? 11 : 7
+      treeFormation.rotation.y += (targetRotation - treeFormation.rotation.y) * (1 - Math.exp(-delta * rotationResponse))
       const targetCameraZ = greetingActive ? Math.max(6.5, 8 / (0.767 * camera.aspect)) : defaultCameraZ
       camera.position.z += (targetCameraZ - camera.position.z) * (1 - Math.exp(-delta * 2.2))
       greetingOrientationMix += ((greetingActive ? 1 : 0) - greetingOrientationMix) * (1 - Math.exp(-delta * 5))

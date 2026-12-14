@@ -161,6 +161,8 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
     const burstColors = new Float32Array(burstCount * 3)
     const burstAges = new Float32Array(burstCount)
     const goldPalette = ['#ffdc75', '#fff5d5', '#f6a83d'].map((color) => new THREE.Color(color))
+    const greetingGoldPalette = ['#ffd45f', '#fff0b3', '#ffe08a'].map((color) => new THREE.Color(color))
+    const greetingChampagnePalette = ['#ffe7b8', '#fffaf0', '#fff1d7'].map((color) => new THREE.Color(color))
     for (let i = 0; i < burstCount; i++) {
       const k = i * 3
       const color = goldPalette[i % goldPalette.length]
@@ -303,17 +305,19 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
         positions[k + 1] += (targetY - positions[k + 1]) * follow
         positions[k + 2] += (targetZ - positions[k + 2]) * follow
         const twinkle = 0.76 + 0.24 * (0.5 + 0.5 * Math.sin(elapsed * 2.1 + twinklePhase[i]))
-        const colorBlend = greetingActive ? 0.94 : 0
-        const gold = goldPalette[i % goldPalette.length]
-        colors[k] = (particleColors[k] * (1 - colorBlend) + gold.r * colorBlend) * twinkle
-        colors[k + 1] = (particleColors[k + 1] * (1 - colorBlend) + gold.g * colorBlend) * twinkle
-        colors[k + 2] = (particleColors[k + 2] * (1 - colorBlend) + gold.b * colorBlend) * twinkle
+        const colorBlend = greetingActive ? 1 : 0
+        const greetingPalette = greetingTargets[k + 1] < 2.5 ? greetingChampagnePalette : greetingGoldPalette
+        const textColor = greetingPalette[i % greetingPalette.length]
+        const textBrightness = greetingActive ? 1.12 : 1
+        colors[k] = (particleColors[k] * (1 - colorBlend) + textColor.r * colorBlend) * twinkle * textBrightness
+        colors[k + 1] = (particleColors[k + 1] * (1 - colorBlend) + textColor.g * colorBlend) * twinkle * textBrightness
+        colors[k + 2] = (particleColors[k + 2] * (1 - colorBlend) + textColor.b * colorBlend) * twinkle * textBrightness
       }
       treeGeometry.attributes.position.needsUpdate = true
       treeGeometry.attributes.color.needsUpdate = true
       for (let i = 0; i < particleCount * 3; i++) trailPositions[i] += (positions[i] - trailPositions[i]) * (1 - Math.exp(-delta * 3.2))
       trailGeometry.attributes.position.needsUpdate = true
-      trailMaterial.opacity = greetingVisibility * (0.1 + 0.16 * greetingFormation)
+      trailMaterial.opacity = greetingVisibility * (0.12 + 0.18 * greetingFormation)
       if (currentGesture === 'Pinch') {
         const pinchDelta = controlRef.current.pinchX - previousPinchX
         targetRotation += -pinchDelta * 5.5
@@ -374,7 +378,8 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
       star.rotation.y = Math.sin(elapsed * 0.7) * 0.16
       star.rotation.z = Math.sin(elapsed * 0.45) * 0.04
       starGlow.intensity = (17 + Math.sin(elapsed * 2.4) * 4) * treeDecorationScale
-      treeMaterial.opacity = 0.86 + Math.sin(elapsed * 1.6) * 0.08
+      treeMaterial.size = 0.052 + greetingVisibility * 0.012
+      treeMaterial.opacity = Math.min(1, 0.86 + Math.sin(elapsed * 1.6) * 0.08 + greetingVisibility * 0.12)
       const pos = snowGeometry.attributes.position.array as Float32Array
       for (let i = 0; i < snowCount; i++) { const k = i * 3; pos[k + 1] -= snowSpeed[i] * delta; pos[k] += Math.sin(elapsed * 0.7 + i) * delta * 0.12; if (pos[k + 1] < 0) { pos[k + 1] = 9; pos[k] = (random() - 0.5) * 18 } }
       snowGeometry.attributes.position.needsUpdate = true

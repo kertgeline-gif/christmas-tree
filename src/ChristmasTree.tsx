@@ -118,11 +118,19 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
         }
       }
     }
+    let greetingMinX = greetingCanvas.width
+    let greetingMaxX = 0
+    for (const [x] of greetingSamples) {
+      greetingMinX = Math.min(greetingMinX, x)
+      greetingMaxX = Math.max(greetingMaxX, x)
+    }
+    const greetingSampleWidth = Math.max(greetingMaxX - greetingMinX, 1)
+    const greetingSampleCenterX = (greetingMinX + greetingMaxX) / 2
     const greetingTargets = new Float32Array(particleCount * 3)
     for (let i = 0; i < particleCount; i++) {
       const sample = greetingSamples.length ? greetingSamples[Math.floor(i * greetingSamples.length / particleCount) % greetingSamples.length] : [greetingCanvas.width / 2, greetingCanvas.height / 2]
       const k = i * 3
-      greetingTargets[k] = (sample[0] / greetingCanvas.width - 0.5) * 10.5
+      greetingTargets[k] = (sample[0] - greetingSampleCenterX) / greetingSampleWidth
       greetingTargets[k + 1] = 2.5 + (0.5 - sample[1] / greetingCanvas.height) * 5.1
       greetingTargets[k + 2] = Math.sin(twinklePhase[i]) * 0.055
     }
@@ -267,12 +275,14 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
         lastLiveLogAt = elapsed
         console.debug('[ChristmasTree] animation loop active', { state: visualMode, gesture: currentGesture, assemblyProgress: Number(assemblyProgress.toFixed(2)) })
       }
+      const visibleCameraWidth = camera.position.z * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect
+      const greetingWorldWidth = Math.min(10.5, visibleCameraWidth * 0.82)
       for (let i = 0; i < particleCount; i++) {
         const k = i * 3
         const mix = assemblyProgress
         const scatterPower = 1
         let targetX = greetingActive
-          ? greetingAge < 0.62 ? scatter[k] * 1.7 : scatter[k] * (1 - greetingFormation) + greetingTargets[k] * greetingFormation
+          ? greetingAge < 0.62 ? scatter[k] * 1.7 : scatter[k] * (1 - greetingFormation) + greetingTargets[k] * greetingWorldWidth * greetingFormation
           : scatter[k] * scatterPower * (1 - mix) + base[k] * mix
         let targetY = greetingActive
           ? greetingAge < 0.62 ? scatter[k + 1] * 1.7 : scatter[k + 1] * (1 - greetingFormation) + greetingTargets[k + 1] * greetingFormation

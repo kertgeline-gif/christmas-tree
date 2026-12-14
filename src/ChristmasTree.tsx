@@ -244,6 +244,8 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
     let previousGesture = controlRef.current.gesture
     let pinchAngularVelocity = 0
     let pinchIdleTime = 0
+    const pinchRotationSensitivity = 16
+    const maxPinchRotationSpeed = 14
     const greetingPivot = new THREE.Vector3(0, 2.5, 0)
     const greetingEuler = new THREE.Euler(0, 0, 0, 'XYZ')
     const rotatedGreetingPivot = new THREE.Vector3()
@@ -338,7 +340,7 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
         const deadZone = 0.0014
         if (Math.abs(rawPinchDelta) > deadZone) {
           const pinchDelta = Math.sign(rawPinchDelta) * (Math.abs(rawPinchDelta) - deadZone)
-          const inputAngularVelocity = THREE.MathUtils.clamp(-pinchDelta * 5.5 / Math.max(delta, 0.001), -5.5, 5.5)
+          const inputAngularVelocity = THREE.MathUtils.clamp(-pinchDelta * pinchRotationSensitivity / Math.max(delta, 0.001), -maxPinchRotationSpeed, maxPinchRotationSpeed)
           pinchAngularVelocity += (inputAngularVelocity - pinchAngularVelocity) * (1 - Math.exp(-delta * 20))
           pinchIdleTime = 0
         } else {

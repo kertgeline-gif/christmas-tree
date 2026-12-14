@@ -36,6 +36,7 @@ function App() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const audioRef = useRef<HTMLAudioElement>(null)
   const audioFadeRef = useRef<number | null>(null)
+  const musicPlayPendingRef = useRef(false)
   const musicVolumeRef = useRef(0.38)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -81,6 +82,8 @@ function App() {
   const playMusic = async () => {
     const audio = audioRef.current
     if (!audio) return
+    if (!audio.paused || musicPlayPendingRef.current) return
+    musicPlayPendingRef.current = true
     setMusicError('')
     audio.loop = true
     audio.muted = musicMuted
@@ -99,7 +102,7 @@ function App() {
         ? `Could not play /audio/christmas-song.mp3 (${mediaErrorName}). Check that public/audio/christmas-song.mp3 is a valid audio file.`
         : `Could not start Christmas music: ${detail}. Press Play to retry.`)
       setMusicPlaying(false)
-    }
+    } finally { musicPlayPendingRef.current = false }
   }
 
   const pauseMusic = () => {
@@ -330,7 +333,7 @@ function App() {
       <div className="music-info"><span className="music-note">♫</span><div><span className="mini-label">CHRISTMAS BACKGROUND MUSIC</span><strong>Christmas song</strong><small>{musicError || (musicPlaying ? 'Now playing · looping' : 'Press Play to start')}</small></div></div>
       <div className="music-actions"><button className="music-button music-play" type="button" onClick={toggleMusic} aria-label={musicPlaying ? 'Pause background music' : 'Play background music'}>{musicPlaying ? 'Ⅱ' : '▶'}<span>{musicPlaying ? 'Pause' : 'Play'}</span></button><button className="music-button" type="button" onClick={toggleMute} aria-label={musicMuted ? 'Unmute background music' : 'Mute background music'}>{musicMuted ? '◖' : '◗'}<span>{musicMuted ? 'Unmute' : 'Mute'}</span></button><label className="volume-control"><span>Volume</span><input type="range" min="0" max="1" step="0.01" value={musicVolume} onChange={(event) => changeMusicVolume(Number(event.target.value))} aria-label="Background music volume" /></label></div>
     </section>
-    <ChristmasTree gesture={gesture} controlRef={handControlRef} started={experienceStarted} onStart={() => { setExperienceStarted(true); if (!running && !loading) void startCamera() }} />
+    <ChristmasTree gesture={gesture} controlRef={handControlRef} started={experienceStarted} onStart={() => { setExperienceStarted(true); void playMusic(); if (!running && !loading) void startCamera() }} />
     <footer><span>MADE FOR A LITTLE SEASONAL WONDER</span><span>✦ &nbsp; 21 LANDMARKS PER HAND &nbsp; ✦</span></footer>
   </main>
 }

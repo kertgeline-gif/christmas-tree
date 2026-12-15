@@ -17,6 +17,62 @@ function glowTexture() {
   return new THREE.CanvasTexture(canvas)
 }
 
+function createFirBoughGeometry() {
+  const positions: number[] = []
+  const indices: number[] = []
+  const addNeedle = (start: THREE.Vector3, end: THREE.Vector3, radius: number) => {
+    const direction = end.clone().sub(start).normalize()
+    const reference = Math.abs(direction.y) < 0.92 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)
+    const side = new THREE.Vector3().crossVectors(direction, reference).normalize().multiplyScalar(radius)
+    const lift = new THREE.Vector3().crossVectors(direction, side).normalize().multiplyScalar(radius * 0.58)
+    const ring = [
+      start.clone().add(side).add(lift),
+      start.clone().sub(side).add(lift),
+      start.clone().sub(side).sub(lift),
+      start.clone().add(side).sub(lift),
+    ]
+    const first = positions.length / 3
+    for (const point of [...ring, end]) positions.push(point.x, point.y, point.z)
+    for (let corner = 0; corner < 4; corner++) indices.push(first + corner, first + (corner + 1) % 4, first + 4)
+    indices.push(first, first + 2, first + 1, first, first + 3, first + 2)
+  }
+
+  addNeedle(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.1, 1), 0.012)
+  for (const side of [-1, 1]) {
+    for (let station = 0; station < 7; station++) {
+      const z = 0.12 + station * 0.112
+      const root = new THREE.Vector3(0, -0.02 - z * 0.1, z)
+      const twigTip = new THREE.Vector3(side * (0.18 + station * 0.018), root.y - 0.045, z + 0.14)
+      addNeedle(root, twigTip, 0.008)
+      for (let needle = 0; needle < 5; needle++) {
+        const base = root.clone().lerp(twigTip, 0.2 + needle * 0.15)
+        const tip = base.clone().add(new THREE.Vector3(side * 0.055, (needle - 2) * 0.018, 0.065 + station * 0.003))
+        addNeedle(base, tip, 0.0065)
+      }
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  geometry.computeBoundingSphere()
+  return geometry
+}
+
+function createGroundShadowTexture() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const context = canvas.getContext('2d')!
+  const gradient = context.createRadialGradient(64, 64, 8, 64, 64, 64)
+  gradient.addColorStop(0, 'rgba(0,0,0,0.42)')
+  gradient.addColorStop(0.48, 'rgba(0,0,0,0.2)')
+  gradient.addColorStop(1, 'rgba(0,0,0,0)')
+  context.fillStyle = gradient
+  context.fillRect(0, 0, 128, 128)
+  return new THREE.CanvasTexture(canvas)
+}
+
 function makeGift(color: number, ribbon: number, x: number, z: number, scale: number) {
   const group = new THREE.Group()
   const box = new THREE.Mesh(new THREE.BoxGeometry(scale, scale * 0.76, scale), new THREE.MeshStandardMaterial({ color, roughness: 0.36, metalness: 0.12 }))
@@ -67,6 +123,58 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
     const particlePalette = ['#43d77d', '#b9ffc7', '#08734a', '#f3c85e', '#fff0c4'].map((color) => new THREE.Color(color))
     let seed = 12943
     const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646 }
+    const foliageGroup = new THREE.Group()
+    foliageGroup.scale.setScalar(0)
+    treeFormation.add(foliageGroup)
+    const foliageGeometry = createFirBoughGeometry()
+    const foliageMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.88, metalness: 0.015, side: THREE.DoubleSide })
+    const foliageTints = ['#073d2c', '#0b5036', '#0e6540', '#14744a', '#0a4933'].map((color) => new THREE.Color(color))
+    const foliageTierCount = 16
+    const foliageBranchesPerTier = 10
+    const foliageInstances = new THREE.InstancedMesh(foliageGeometry, foliageMaterial, foliageTierCount * foliageBranchesPerTier)
+    foliageInstances.instanceMatrix.setUsage(THREE.StaticDrawUsage)
+    foliageInstances.castShadow = false
+    foliageInstances.receiveShadow = false
+    let foliageSeed = 41873
+    const foliageRandom = () => { foliageSeed = (foliageSeed * 16807) % 2147483647; return (foliageSeed - 1) / 2147483646 }
+    const branchPosition = new THREE.Vector3()
+    const branchRotation = new THREE.Quaternion()
+    const branchScale = new THREE.Vector3()
+    const branchMatrix = new THREE.Matrix4()
+    for (let tier = 0; tier < foliageTierCount; tier++) {
+      const progress = tier / (foliageTierCount - 1)
+      const y = 0.2 + progress * 4.88
+      const layerRadius = 2.16 * Math.pow(1 - progress, 0.82) + 0.035
+      for (let branch = 0; branch < foliageBranchesPerTier; branch++) {
+        const angle = (branch / foliageBranchesPerTier) * Math.PI * 2 + tier * 0.19 + (foliageRandom() - 0.5) * 0.12
+        const length = layerRadius * (0.94 + foliageRandom() * 0.14)
+        branchPosition.set(Math.sin(angle) * 0.045, y + (foliageRandom() - 0.5) * 0.055, Math.cos(angle) * 0.045)
+        branchRotation.setFromEuler(new THREE.Euler((foliageRandom() - 0.5) * 0.1, angle, (foliageRandom() - 0.5) * 0.1))
+        branchScale.set(length * (0.94 + foliageRandom() * 0.12), length * (0.92 + foliageRandom() * 0.16), length)
+        branchMatrix.compose(branchPosition, branchRotation, branchScale)
+        const instanceIndex = tier * foliageBranchesPerTier + branch
+        foliageInstances.setMatrixAt(instanceIndex, branchMatrix)
+        const shade = foliageTints[Math.floor(foliageRandom() * foliageTints.length)]
+        foliageInstances.setColorAt(instanceIndex, shade)
+      }
+    }
+    foliageInstances.instanceMatrix.needsUpdate = true
+    if (foliageInstances.instanceColor) foliageInstances.instanceColor.needsUpdate = true
+    foliageGroup.add(foliageInstances)
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.105, 0.2, 5.12, 8),
+      new THREE.MeshStandardMaterial({ color: '#49301f', roughness: 0.94, metalness: 0.01 }),
+    )
+    trunk.position.y = 2.56
+    foliageGroup.add(trunk)
+    const groundShadowTexture = createGroundShadowTexture()
+    const groundShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.8, 3.35),
+      new THREE.MeshBasicMaterial({ color: '#08110c', map: groundShadowTexture, transparent: true, opacity: 0.72, depthWrite: false }),
+    )
+    groundShadow.rotation.x = -Math.PI / 2
+    groundShadow.position.y = 0.008
+    foliageGroup.add(groundShadow)
     for (let i = 0; i < particleCount; i++) {
       const t = random()
       const y = 0.12 + t * 5.15
@@ -375,6 +483,7 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
       treeParticles.position.copy(greetingPositionOffset)
       particleTrails.position.copy(greetingPositionOffset)
       const treeDecorationScale = pulse * (1 - greetingVisibility)
+      foliageGroup.scale.setScalar(treeDecorationScale)
       ornaments.scale.setScalar(treeDecorationScale)
       fairyLights.scale.setScalar(treeDecorationScale)
       star.scale.setScalar(treeDecorationScale)
@@ -414,7 +523,8 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
       star.rotation.z = Math.sin(elapsed * 0.45) * 0.04
       starGlow.intensity = (17 + Math.sin(elapsed * 2.4) * 4) * treeDecorationScale
       treeMaterial.size = 0.052 + greetingVisibility * 0.012
-      treeMaterial.opacity = Math.min(1, 0.86 + Math.sin(elapsed * 1.6) * 0.08 + greetingVisibility * 0.12)
+      const assembledParticleOpacity = treeActive ? THREE.MathUtils.lerp(0.82, 0.43, pulse) : 0.86
+      treeMaterial.opacity = Math.min(1, assembledParticleOpacity + Math.sin(elapsed * 1.6) * 0.08 + greetingVisibility * 0.12)
       const pos = snowGeometry.attributes.position.array as Float32Array
       for (let i = 0; i < snowCount; i++) { const k = i * 3; pos[k + 1] -= snowSpeed[i] * delta; pos[k] += Math.sin(elapsed * 0.7 + i) * delta * 0.12; if (pos[k + 1] < 0) { pos[k + 1] = 9; pos[k] = (random() - 0.5) * 18 } }
       snowGeometry.attributes.position.needsUpdate = true
@@ -428,6 +538,7 @@ export function ChristmasTree({ gesture, controlRef, started, onStart }: { gestu
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh || object instanceof THREE.Points) { object.geometry.dispose(); const mats = Array.isArray(object.material) ? object.material : [object.material]; mats.forEach((mat) => mat.dispose()) }
       })
+      groundShadowTexture.dispose()
       renderer.dispose(); renderer.domElement.remove()
     }
   }, [controlRef])
